@@ -6,12 +6,13 @@ from signer import make_code, read_code
 from lru_cache import LRUCache
 from rate_limiter import RateLimiter
 from heap import top_k
+from clicks import ClickTracker
 
-rl = RateLimiter(60, 60)
+rl = RateLimiter(100, 60)
 cache = LRUCache(1000)
-click_counts = {}
 app = FastAPI()
 init_db()
+tracker = ClickTracker(20)
 
 
 
@@ -51,15 +52,15 @@ def stats():
     hit_ratio = (total_hits / total_lookups) if total_lookups else 0.0
     rounded_ratio = round(hit_ratio, 2)
 
-    return {"hits": total_hits, "misses": total_misses, "current_entries": entries, "hit_ratio": rounded_ratio, "click_counts": click_counts}
+    return {"hits": total_hits, "misses": total_misses, "current_entries": entries, "hit_ratio": rounded_ratio, "click_counts": tracker.totals}
     
 
 @app.get("/top")
 def get_top():
-    top_counts = top_k(click_counts, 10)
+    top_counts = top_k(tracker.totals, 10)
 
     top_links = []
-    for clicks, url_id in top_counts.items():
+    for clicks, url_id in top_counts:
         top_links.append(
             {
             "code": make_code(url_id), 
@@ -69,8 +70,6 @@ def get_top():
 
     return top_links
         
-
-
 
 
 @app.get("/{code}")
@@ -89,7 +88,7 @@ def code_getter(code: str, request: Request):
         
         cache.put(url_id, long_url)
 
-    click_counts[url_id] = click_counts.get(url_id, 0) + 1
+    tracker.record(url_id)
     return RedirectResponse(long_url)
 
 

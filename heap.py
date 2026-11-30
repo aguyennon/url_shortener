@@ -49,13 +49,12 @@ class MinHeap:
         return smallest_item
 
 
-def top_k(counts={}, k=None):
+def top_k(counts, k):
     heap = MinHeap()
     for url_id, clicks in counts.items():
         heap.push((clicks, url_id))
         if len(heap.items) > k:
             heap.pop()
-            break
 
     top_list = []
     while heap.items:
