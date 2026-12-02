@@ -27,4 +27,4 @@ class ClickTracker:
         add_clicks(self.pending) # save new batch
         # reset 
         self.pending = {}
-        self.pending_count = 0
+        self.pending_count = 0 
