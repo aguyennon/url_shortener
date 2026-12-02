@@ -22,23 +22,38 @@ def stable_hash(value):
 
 class HashRing:
 
-    def __init__(self):
+    def __init__(self, vnodes):
         self.ring = [] # will hold (position, name) tuples
+        self.nvodes = vnodes
+
 
     
     def add_shard(self, name):
         position = stable_hash(name) # since stable hash outputs a number when entered a string (ex: A = 345)
-        names_position = (position, name)
-        self.ring.append(names_position) # append tuple to list
+        for i in range(self.nvodes):
+            label = f"{name}#{i}" # so that the same name 100 times holds diff positions clearly
+            position = stable_hash(label)
+            self.ring.append((position, name)) # append tuple to list
+            
         self.ring.sort() # sorts list
 
 
     def get_shard(self, key):
         key_position = stable_hash(key)
-        for (position, name) in self.ring:
-            if position >= key_position: # search for the first tuple's position that is greater than the key's position
-                return name # if found, return its name
-        return self.ring[0][1] # or else, return the first tuple's name
+        lo = 0 # set minimum
+        hi = len(self.ring) # set maximum, itll only ever be as high as the length of the list
+
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if self.ring[mid][0] < key_position:
+                lo = mid + 1
+            else:
+                hi = mid
+        if lo == len(self.ring):
+            lo = 0
+        
+        return self.ring[lo][1] # to take name out of tuple since pos = 0, name = 1
+
 
 
 
@@ -58,16 +73,18 @@ if __name__ == "__main__":
     #print(moved, moved / len(keys) * 100)
     #print(stable_hash("A") % 1000)
 
-    hr = HashRing()
+    hr = HashRing(100)
     hr.add_shard("A")
     hr.add_shard("B")
     hr.add_shard("C")
+
     for key in keys:
         before[key] = hr.get_shard(key)
 
     hr.add_shard("D")
     for key in keys:
         after[key] = hr.get_shard(key)
+        
     
     print(count_moved(keys, before, after))
 
